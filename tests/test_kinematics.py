@@ -3,7 +3,7 @@ import math
 
 import pytest
 
-from diffdrive.kinematics import forward, integrate_pose, inverse
+from diffdrive.kinematics import forward, integrate_pose, inverse, saturate
 
 L = 0.30  # Jarak antar-roda (meter)
 
@@ -37,3 +37,16 @@ def test_inverse_kebalikan_forward():
         pytest.approx(0.4),
         pytest.approx(0.8)
     )
+
+def test_saturate_preserves_ratio():
+    v_left, v_right = saturate(0.5, 1.0, 0.8)
+
+    assert abs(v_left - 0.4) < 1e-9
+    assert abs(v_right - 0.8) < 1e-9
+
+
+def test_saturate_unchanged_below_limit():
+    v_left, v_right = saturate(0.3, 0.5, 0.8)
+
+    assert v_left == 0.3
+    assert v_right == 0.5
