@@ -3,7 +3,13 @@ import math
 
 import pytest
 
-from diffdrive.kinematics import forward, integrate_pose, inverse, saturate
+from diffdrive.kinematics import (
+    forward,
+    integrate_pose,
+    inverse,
+    odometry_from_ticks,
+    saturate,
+)
 
 L = 0.30  # Jarak antar-roda (meter)
 
@@ -50,3 +56,33 @@ def test_saturate_unchanged_below_limit():
 
     assert v_left == 0.3
     assert v_right == 0.5
+
+def test_odometry_maju_lurus():
+    dx, dy, theta = odometry_from_ticks(
+        100, 100, 100, 0.05, 0.30
+    )
+
+    expected_distance = 2 * math.pi * 0.05
+
+    assert dx == pytest.approx(expected_distance)
+    assert dy == pytest.approx(0.0)
+    assert theta == pytest.approx(0.0)
+
+
+def test_odometry_putar_di_tempat():
+    dx, dy, theta = odometry_from_ticks(
+        -50, 50, 100, 0.05, 0.30
+    )
+
+    expected_theta = (
+        2 * math.pi * 0.05 / 0.30
+    )
+
+    assert dx == pytest.approx(0.0, abs=1e-9)
+    assert dy == pytest.approx(0.0, abs=1e-9)
+    assert theta == pytest.approx(expected_theta)
+
+
+def test_odometry_invalid_parameter():
+    with pytest.raises(ValueError):
+        odometry_from_ticks(100, 100, 0, 0.05, 0.30)

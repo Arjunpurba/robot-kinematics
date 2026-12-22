@@ -48,3 +48,45 @@ def saturate(
     scale = v_max / peak
 
     return v_left * scale, v_right * scale
+
+def odometry_from_ticks(
+    ticks_l: int,
+    ticks_r: int,
+    ticks_per_rev: int,
+    wheel_radius: float,
+    wheel_base: float,
+) -> tuple[float, float, float]:
+    """Hitung perubahan pose robot berdasarkan tick encoder."""
+
+    if ticks_per_rev <= 0:
+        raise ValueError("ticks_per_rev harus lebih besar dari 0")
+
+    if wheel_radius <= 0:
+        raise ValueError("wheel_radius harus lebih besar dari 0")
+
+    if wheel_base <= 0:
+        raise ValueError("wheel_base harus lebih besar dari 0")
+
+    # Konversi tick encoder menjadi jarak roda
+    distance_left = (
+        2 * math.pi * wheel_radius * ticks_l / ticks_per_rev
+    )
+
+    distance_right = (
+        2 * math.pi * wheel_radius * ticks_r / ticks_per_rev
+    )
+
+    # Hitung perubahan jarak dan sudut robot
+    distance_center = (distance_left + distance_right) / 2.0
+    delta_theta = (distance_right - distance_left) / wheel_base
+
+    # Hitung perubahan posisi dalam koordinat lokal robot
+    if abs(delta_theta) < 1e-9:
+        delta_x = distance_center
+        delta_y = 0.0
+    else:
+        radius_turn = distance_center / delta_theta
+        delta_x = radius_turn * math.sin(delta_theta)
+        delta_y = radius_turn * (1 - math.cos(delta_theta))
+
+    return delta_x, delta_y, delta_theta
